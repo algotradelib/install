@@ -1,6 +1,7 @@
 # algotradelib/install
 
 <!-- badges: start -->
+[![install-check](https://github.com/algotradelib/install/actions/workflows/install-check.yaml/badge.svg?branch=main)](https://github.com/algotradelib/install/actions/workflows/install-check.yaml?query=branch%3Amain)
 <!-- badges: end -->
 
 Installs [cmdatl](https://github.com/algotradelib/cmdatl), [atlc](https://github.com/algotradelib/atlc), [algotradelib](https://github.com/algotradelib/algotradelib) and [atlbroker](https://github.com/algotradelib/atlbroker) on Linux and macOS.

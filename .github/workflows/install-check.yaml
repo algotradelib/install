@@ -1,0 +1,49 @@
+# Installs the tools as the README says, with this commit's install.sh, and runs a backtest with them.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'install.sh'
+      - '.github/workflows/install-check.yaml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'install.sh'
+      - '.github/workflows/install-check.yaml'
+
+name: install-check
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-26.04-arm, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - if: runner.os == 'Linux'
+        run: |
+          shellcheck install.sh
+          sudo apt-get update
+          sudo apt-get install -y g++ cmake libboost-json-dev libssl-dev
+
+      - if: runner.os == 'macOS'
+        run: brew install cmake boost openssl
+
+      - run: cat install.sh | sh
+
+      # For its example strategy.
+      - uses: actions/checkout@v7
+        with:
+          repository: algotradelib/cmdatl
+          path: cmdatl
+
+      - run: cmdatl strategy backtest cmdatl/examples/mean-reversion.toml
