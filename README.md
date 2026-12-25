@@ -19,6 +19,7 @@ curl -fsSL https://raw.githubusercontent.com/algotradelib/install/main/install.s
 - Packages exist for Linux on x64 and arm64 and for macOS on Apple silicon; cmdatl's needs Ubuntu 26.04, or another glibc-based Linux as new.
 - `--from-source` builds the tools instead; it needs Git, and Rust 1.89 or later for atlc and atlbroker.
 - cmdatl and algotradelib need CMake, a C++17 compiler, OpenSSL 3 or later and Boost 1.87 or later: `brew install cmake boost openssl`, or `sudo apt-get install g++ cmake libboost-json-dev libssl-dev`.
+  Where the system's Boost is older, as on Ubuntu 24.04, [algotradelib's documentation](https://github.com/algotradelib/algotradelib/blob/main/doxygen/index.md) says how to get a newer one.
 - Run the same command again to update.
 
 To remove a tool, delete its program in `bin/` and its folders in `include/`, `lib/cmake/`, `share/` and `share/doc/`.

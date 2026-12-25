@@ -60,7 +60,7 @@ download() {
     curl -fsSL -H "Authorization: Bearer $token" -o "$work/$file" "$url/blobs/sha256:$sum" ||
       fail "cannot download the package of $1"
   fi
-  [ "$(sha256 "$work/$file")" = "$sum" ] || fail "the checksum of $file is wrong or missing"
+  { [ -n "$sum" ] && [ "$(sha256 "$work/$file")" = "$sum" ]; } || fail "the checksum of $file is wrong or missing"
   tar -xzf "$work/$file" -C "$out"
 }
 
@@ -95,15 +95,12 @@ build() {
   }
 }
 
-# The checks before anything is installed: a program starts, and the library is the version cmdatl was built with.
-check() {
-  if [ "$1" = algotradelib ]; then
-    version=$(sed -n 's/^set(PACKAGE_VERSION "\(.*\)")$/\1/p' "$out/$1/lib/cmake/$1/${1}ConfigVersion.cmake")
-    [ -z "$library" ] || [ "$version" = "$library" ] || fail "cmdatl needs algotradelib $library, not $version"
-  elif ! "$out/$1/bin/$1" --version > "$work/log" 2>&1; then
+# Runs a program once, before anything is installed.
+start() {
+  "$out/$1/bin/$1" --version > "$work/log" 2>&1 || {
     cat "$work/log" >&2
     fail "$1 does not start on this system. Install what it needs, or use --from-source: $needs"
-  fi
+  }
 }
 
 # Copies a tool into the prefix in place of its older files; the copies get new dates, so cmdatl builds cached
@@ -123,7 +120,7 @@ tools=
 while [ $# -gt 0 ]; do
   case $1 in
     --prefix)
-      [ $# -gt 1 ] || fail "--prefix needs a folder"
+      [ -n "${2:-}" ] || fail "--prefix needs a folder"
       prefix=$2
       shift
       ;;
@@ -143,6 +140,9 @@ while [ $# -gt 0 ]; do
 done
 tools="${tools:- cmdatl atlc algotradelib} "
 case $prefix in /*) ;; *) prefix=$PWD/$prefix ;; esac
+for dir in bin include lib lib/cmake share share/doc; do
+  [ ! -L "$prefix/$dir" ] || fail "$prefix/$dir is a link; use --prefix for another folder"
+done
 
 if [ "$(uname -s)" = Darwin ]; then
   needs="brew install cmake boost openssl"
@@ -177,9 +177,14 @@ for tool in $order; do
     tag=$(latest_tag "$tool")
   fi
   if [ -n "$source" ]; then build "$tool" "$tag"; else download "$tool" "$tag"; fi
-  check "$tool"
+  if [ "$tool" != algotradelib ]; then start "$tool"; fi
   if [ "$tool" = cmdatl ]; then library=$("$out/cmdatl/bin/cmdatl" env --value algotradelib); fi
 done
+if [ -n "$library" ]; then
+  version=$(sed -n 's/^set(PACKAGE_VERSION "\(.*\)")$/\1/p' \
+    "$out/algotradelib/lib/cmake/algotradelib/algotradelibConfigVersion.cmake")
+  [ "$version" = "$library" ] || fail "cmdatl needs algotradelib $library, not $version"
+fi
 
 sudo=
 if ! mkdir -p "$prefix/bin" 2> /dev/null || ! [ -w "$prefix" ] || ! [ -w "$prefix/bin" ]; then
