@@ -8,6 +8,8 @@
 
 # The braces make the shell read the whole script before it runs any of it.
 {
+# zsh splits words as sh does only when told to.
+if [ -n "${ZSH_VERSION:-}" ]; then emulate sh; fi
 set -eu
 umask 022
 
