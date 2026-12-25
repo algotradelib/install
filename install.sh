@@ -162,7 +162,7 @@ esac
 # first, so nobody else may be able to make that folder again.
 work=$(mktemp -d "$HOME/.algotradelib-install.XXXXXX")
 trap 'rm -rf "$work"' EXIT
-trap 'exit 1' HUP INT TERM
+trap 'exit 1' HUP INT PIPE TERM
 out=$work/out
 mkdir "$out"
 
