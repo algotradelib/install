@@ -60,7 +60,7 @@ download() {
     curl -fsSL -H "Authorization: Bearer $token" -o "$work/$file" "$url/blobs/sha256:$sum" ||
       fail "cannot download the package of $1"
   fi
-  [ "$(sha256 "$work/$file")" = "$sum" ] || fail "the checksum of $file is wrong"
+  [ "$(sha256 "$work/$file")" = "$sum" ] || fail "the checksum of $file is wrong or missing"
   tar -xzf "$work/$file" -C "$out"
 }
 
@@ -141,7 +141,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-tools=" ${tools:-cmdatl atlc algotradelib} "
+tools="${tools:- cmdatl atlc algotradelib} "
 case $prefix in /*) ;; *) prefix=$PWD/$prefix ;; esac
 
 if [ "$(uname -s)" = Darwin ]; then
