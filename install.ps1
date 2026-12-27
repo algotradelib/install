@@ -131,7 +131,7 @@ Usage: install.ps1 [-Prefix DIR] [-FromSource] [TOOL...]
     $now = Get-Date
     Get-ChildItem -Recurse -File "$out\$name" | ForEach-Object { $_.LastWriteTime = $now }
     foreach ($old in "bin\$name.exe", "include\$name", "lib\cmake\$name", "share\$name", "share\doc\$name") {
-      if (Test-Path "$Prefix\$old") { Remove-Item -Recurse -Force "$Prefix\$old" }
+      if (Test-Path -LiteralPath "$Prefix\$old") { Remove-Item -Recurse -Force -LiteralPath "$Prefix\$old" }
     }
     Copy-Item -Recurse -Force "$out\$name\*" $Prefix
   }
@@ -151,6 +151,10 @@ Usage: install.ps1 [-Prefix DIR] [-FromSource] [TOOL...]
   )
   if (-not $Prefix) { $Prefix = "$env:LOCALAPPDATA\Programs\atls" }
   $Prefix = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Prefix)
+  foreach ($dir in 'bin', 'include', 'lib', 'lib\cmake', 'share', 'share\doc') {
+    $link = (Get-Item -Force -LiteralPath "$Prefix\$dir" -ErrorAction Ignore).LinkType
+    if ($link) { Fail "$Prefix\$dir is a link; use -Prefix for another folder" }
+  }
 
   # In the user's own folder: a cmdatl built here keeps the path of the library it was built with, and looks there first,
   # so nobody else may be able to make that folder again.
@@ -200,17 +204,15 @@ Usage: install.ps1 [-Prefix DIR] [-FromSource] [TOOL...]
   }
 
   $bin = "$Prefix\bin"
-  if ("$env:Path;" -notlike "*$bin;*") {
-    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
-    $path = $key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
-    if ("$path;" -notlike "*$bin;*") {
-      $key.SetValue('Path', "$bin;$path", 'ExpandString')
-      # Setting any variable this way tells the open programs that the variables changed.
-      [Environment]::SetEnvironmentVariable('ATLS_INSTALL', '1', 'User')
-      [Environment]::SetEnvironmentVariable('ATLS_INSTALL', [NullString]::Value, 'User')
-      Write-Host "Added $bin to your PATH"
-    }
-    $key.Close()
-    $env:Path = "$bin;$env:Path"
+  if (($env:Path -split ';') -notcontains $bin) { $env:Path = "$bin;$env:Path" }
+  $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+  $path = $key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+  if (($path -split ';') -notcontains $bin) {
+    $key.SetValue('Path', "$bin;$path", 'ExpandString')
+    # Setting any variable this way tells the open programs that the variables changed.
+    [Environment]::SetEnvironmentVariable('ATLS_INSTALL', '1', 'User')
+    [Environment]::SetEnvironmentVariable('ATLS_INSTALL', [NullString]::Value, 'User')
+    Write-Host "Added $bin to your PATH: open a new terminal to use it elsewhere"
   }
+  $key.Close()
 }

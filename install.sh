@@ -116,7 +116,7 @@ END
     $sudo cp -R "$out/$1/." "$prefix/"
   }
 
-  prefix=/usr/local
+  prefix=
   source=
   tools=
   while [ $# -gt 0 ]; do
@@ -155,12 +155,13 @@ END
       fi
       for tool in $tools; do set -- "$@" "$tool"; done
       if [ -n "$source" ]; then set -- "$@" -FromSource; fi
-      if [ "$prefix" != /usr/local ]; then set -- "$@" -Prefix "$(cygpath -aw "$prefix")"; fi
+      if [ -n "$prefix" ]; then set -- "$@" -Prefix "$(cygpath -aw "$prefix")"; fi
       powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -aw "$script")" "$@"
       exit
       ;;
   esac
 
+  prefix=${prefix:-/usr/local}
   case $prefix in /*) ;; *) prefix=$PWD/$prefix ;; esac
   for dir in bin include lib lib/cmake share share/doc; do
     [ ! -L "$prefix/$dir" ] || fail "$prefix/$dir is a link; use --prefix for another folder"
