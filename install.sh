@@ -141,6 +141,26 @@ END
     shift
   done
   tools="${tools:- cmdatl atlc algotradelib} "
+
+  # Windows' tools have their own script, beside this one in a checkout.
+  case $(uname -s) in
+    MINGW* | MSYS*)
+      work=$(mktemp -d)
+      trap 'rm -rf "$work"' EXIT
+      script=$(dirname "$0")/install.ps1
+      if ! [ -f "$0" ] || ! [ -f "$script" ]; then
+        script=$work/install.ps1
+        curl -fsSL -o "$script" https://raw.githubusercontent.com/algotradelib/install/main/install.ps1 ||
+          fail "cannot download install.ps1"
+      fi
+      for tool in $tools; do set -- "$@" "$tool"; done
+      if [ -n "$source" ]; then set -- "$@" -FromSource; fi
+      if [ "$prefix" != /usr/local ]; then set -- "$@" -Prefix "$(cygpath -aw "$prefix")"; fi
+      powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -aw "$script")" "$@"
+      exit
+      ;;
+  esac
+
   case $prefix in /*) ;; *) prefix=$PWD/$prefix ;; esac
   for dir in bin include lib lib/cmake share share/doc; do
     [ ! -L "$prefix/$dir" ] || fail "$prefix/$dir is a link; use --prefix for another folder"

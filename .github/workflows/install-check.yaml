@@ -1,15 +1,17 @@
-# Installs the tools with this commit's install.sh and starts them.
+# Installs the tools with this commit's install.sh, on Windows also install.ps1, and starts them.
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - 'install.sh'
+      - 'install.ps1'
       - '.github/workflows/install-check.yaml'
   pull_request:
     branches: [main]
     paths:
       - 'install.sh'
+      - 'install.ps1'
       - '.github/workflows/install-check.yaml'
 
 name: install-check
@@ -24,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-26.04-arm, macos-latest]
+        os: [ubuntu-latest, ubuntu-26.04-arm, macos-latest, windows-latest]
 
     steps:
       - uses: actions/checkout@v7
@@ -32,8 +34,22 @@ jobs:
       - if: runner.os == 'Linux'
         run: shellcheck install.sh
 
-      - run: cat install.sh | sh
-
-      - run: |
+      - if: runner.os != 'Windows'
+        run: |
+          cat install.sh | sh
           cmdatl --version
           atlc --version
+
+      # Windows PowerShell, which every Windows has.
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          Get-Content -Raw install.ps1 | iex
+          cmdatl --version
+          atlc --version
+
+      - if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          sh install.sh --prefix atls atlc
+          atls/bin/atlc --version
