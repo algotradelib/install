@@ -71,8 +71,6 @@ END
     echo "Building $1 ${2:-(development version)}"
     src=$work/src/$1
     to=$out/$1
-    auth_env=OFF
-    if [ "$(uname -s)" = Linux ]; then auth_env=ON; fi
     {
       git clone -q --depth 1 ${2:+--branch "$2"} "$github/$1.git" "$src" &&
         case $1 in
@@ -82,7 +80,7 @@ END
             ;;
           cmdatl)
             cmake -S "$src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release -DCMDATL_FETCH_DEPS=ON \
-              -DCMDATL_AUTH_ENV=$auth_env -Dalgotradelib_DIR="$out/algotradelib/lib/cmake/algotradelib" &&
+              -Dalgotradelib_DIR="$out/algotradelib/lib/cmake/algotradelib" &&
               cmake --build "$src/build" && cmake --install "$src/build" --prefix "$to"
             ;;
           atlc) cargo install --locked --no-track --path "$src" --root "$to" ;;

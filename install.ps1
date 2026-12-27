@@ -95,7 +95,7 @@ Usage: install.ps1 [-Prefix DIR] [-FromSource] [TOOL...]
     $clone = @('clone', '-q', '--depth', '1') + $(if ($tag) { '--branch', $tag }) + "$github/$name.git", $src
     $configure = @('-S', $src, '-B', "$src\build")
     if ($name -eq 'cmdatl') {
-      $configure += '-DCMDATL_FETCH_DEPS=ON', '-DCMDATL_AUTH_ENV=ON',
+      $configure += '-DCMDATL_FETCH_DEPS=ON',
       "-Dalgotradelib_DIR:PATH=$out\algotradelib\lib\cmake\algotradelib"
     } else {
       $configure += '-DCMAKE_INSTALL_LIBDIR=lib'
